@@ -1,13 +1,9 @@
-
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel
-from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
-class Item(BaseModel):
-    input_text: str
+from schemas.schema_response_api import Item, QueryResponse
+from utils.model_loader import load_translation_model
 
 app = FastAPI()
 
@@ -19,42 +15,26 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-tokenizer_ru_en = AutoTokenizer.from_pretrained("Helsinki-NLP/opus-mt-ru-en")
-model_ru_en = AutoModelForSeq2SeqLM.from_pretrained("Helsinki-NLP/opus-mt-ru-en")
+tokenizer_ru_en, model_ru_en = load_translation_model("Helsinki-NLP/opus-mt-ru-en")
+tokenizer_en_ru, model_en_ru = load_translation_model("Helsinki-NLP/opus-mt-en-ru")
 
-tokenizer_en_ru = AutoTokenizer.from_pretrained("Helsinki-NLP/opus-mt-en-ru")
-model_en_ru = AutoModelForSeq2SeqLM.from_pretrained("Helsinki-NLP/opus-mt-en-ru")
 
-def translate_prompt(text, tokenizer, model):
-        
+def translate_user_query(text: str, tokenizer, model) -> str:
     inputs = tokenizer(text, return_tensors="pt")
     output = model.generate(**inputs, max_length=512)
     translated_text = tokenizer.batch_decode(output, skip_special_tokens=True)
-    return translated_text
+    return translated_text[0]
 
 
 @app.post("/translate_ru_en")
-async def translate_ru_en(item: Item):
-    
-    output = translate_prompt(item.input_text, tokenizer_ru_en, model_ru_en)
+async def translate_ru_en(item: Item) -> QueryResponse:
+    output = translate_user_query(item.input_text, tokenizer_ru_en, model_ru_en)
 
-    return JSONResponse(
-        content=jsonable_encoder(
-            {"input_text": item.input_text, "output_text": output}
-        ),
-        status_code=200
-    )
+    return QueryResponse(reply=output)
 
 
 @app.post("/translate_en-ru")
-async def translate_en_ru(item: Item):
-    
-    output = translate_prompt(item.input_text, tokenizer_en_ru, model_en_ru)
+async def translate_en_ru(item: Item) -> QueryResponse:
+    output = translate_user_query(item.input_text, tokenizer_en_ru, model_en_ru)
 
-    return JSONResponse(
-        content=jsonable_encoder(
-            {"input_text": item.input_text, "output_text": output}
-        ),
-        status_code=200
-    )
-
+    return QueryResponse(reply=output)
