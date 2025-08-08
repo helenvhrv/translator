@@ -1,2 +1,11 @@
-# translator
-translator from Russian to English and English to Russian
+Чтобы воспользоваться сервисом перевода:
+1. Запустите контейнер Docker:
+docker compose up
+
+2. Откройте документацию API (Swagger) в браузере:
+http://localhost:2007/docs
+
+3. В открывшемся окне найдите метод POST /translate_ru_en для перевода с русского на английский язык
+или translate_en_ru для перевода с английского на русский язык, нажмите "Try it out".
+
+4. В поле input_text введите текст, который нужно перевести, затем нажмите "Execute".
